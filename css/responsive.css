@@ -1,0 +1,35 @@
+@media (max-width: 960px) {
+    .catalog-layout,
+    .order-summary-box,
+    .form-grid-2,
+    .rating-grid,
+    .kpi-row {
+        grid-template-columns: 1fr;
+    }
+
+    .items-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .auth-split {
+        flex-direction: column;
+    }
+
+    .split-image {
+        min-height: 220px;
+    }
+
+    .dashboard-wrapper {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        border-radius: 0;
+    }
+
+    .horizontal-input-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+}

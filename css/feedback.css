@@ -1,0 +1,66 @@
+.feedback-container {
+    border: 1.5px solid #111;
+    border-radius: 18px;
+    padding: 26px 32px;
+}
+
+.feedback-container h2 {
+    text-align: center;
+    font-size: 26px;
+    font-weight: 800;
+}
+
+.feedback-container .subtitle {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.rating-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 36px;
+    margin: 20px 0;
+}
+
+.rating-item label {
+    display: block;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.star-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.star-btn {
+    background: none;
+    border: none;
+    font-size: 26px;
+    line-height: 1;
+    color: #D1D5DB;
+    cursor: pointer;
+    padding: 0 2px;
+}
+
+.star-btn.active {
+    color: #F59E0B;
+}
+
+.rating-value-text {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.feedback-textarea {
+    width: 100%;
+    border: 1.5px solid #111;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+}

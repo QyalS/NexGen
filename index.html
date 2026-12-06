@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexGen - Food Ordering System</title>
+    <link rel="stylesheet" href="css/base-auth.css">
+    <link rel="stylesheet" href="css/dashboard-layout.css">
+    <link rel="stylesheet" href="css/catalog-cart.css">
+    <link rel="stylesheet" href="css/orders-checkout.css">
+    <link rel="stylesheet" href="css/feedback.css">
+    <link rel="stylesheet" href="css/staff-toggle.css">
+    <link rel="stylesheet" href="css/staff-admin.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- 1. Homepage -->
+    <section id="view-home" class="auth-screen active">
+        <div class="top-brand">NXG</div>
+        <div class="hero-center">
+            <h1 class="hero-title">NexGen</h1>
+            <p class="hero-subtitle">FOOD ORDERING SYSTEM</p>
+            <div class="hero-buttons">
+                <button class="btn-pill btn-outline" onclick="switchView('view-user-login')">LOGIN</button>
+                <button class="btn-pill btn-outline" onclick="switchView('view-user-register')">REGISTER</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. User Login (With Image) -->
+    <section id="view-user-login" class="auth-split">
+        <div class="split-image login-visual-user" role="img" aria-label="User Login Food Banner">
+            <div class="login-photo-overlay">
+                <span class="login-role-tag">USER LOGIN</span>
+                <p>Order campus meals ahead and skip the queue.</p>
+            </div>
+        </div>
+        <div class="split-form-container">
+            <div class="form-box">
+                <div class="logo-stack">
+                    <span class="logo-nxg">NXG</span>
+                    <span class="logo-text">NexGen</span>
+                </div>
+                <form onsubmit="handleLogin(event, 'customer')" autocomplete="off">
+                    <input type="text" id="cust-login-id" class="input-field" placeholder="Email / phone number" required>
+                    <input type="password" id="cust-login-pass" class="input-field" placeholder="Password" autocomplete="new-password" required>
+                    <div class="form-links-left">
+                        <a href="#" onclick="switchView('view-forgot-pass')">Forgot password ?</a>
+                    </div>
+                    <button type="submit" class="btn-primary-outline">Sign in</button>
+                </form>
+                <div class="form-footer-links">
+                    <p>Don't have an account? <a href="#" onclick="switchView('view-user-register')">Register now</a></p>
+                    <p><a href="#" onclick="openStaffAdminLogin('staff')">Staff / Admin login</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. User Registration -->
+    <section id="view-user-register" class="auth-card-screen">
+        <div class="card-form">
+            <form onsubmit="handleRegister(event, 'customer')" autocomplete="off">
+                <div class="form-grid-2">
+                    <div class="input-group">
+                        <label>Name :</label>
+                        <input type="text" class="input-field" placeholder="Full name" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Password :</label>
+                        <input type="password" class="input-field" autocomplete="new-password" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Email:</label>
+                        <input type="text" inputmode="tel" class="input-field" placeholder="e.g. 011-12345678 or name@email.com" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Re-Enter Password :</label>
+                        <input type="password" class="input-field" autocomplete="new-password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-full-outline">Register</button>
+            </form>
+            <div class="card-bottom-links">
+                <a href="#" onclick="openStaffAdminRegister()">Staff / Admin registration</a>
+                <span>Already have account? <a href="#" onclick="switchView('view-user-login')">Login in</a></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Staff / Admin Login (With Image & Dynamic Staff/Admin Preview) -->
+    <section id="view-staff-login" class="auth-split">
+        <div id="staff-admin-visual" class="split-image login-visual-staff" role="img" aria-label="Staff and Admin Login Banner">
+            <div class="login-photo-overlay">
+                <span id="login-role-badge" class="login-role-tag">STAFF / ADMIN LOGIN</span>
+                <p id="login-role-desc">Manage menu availability, live orders, and cafe analytics.</p>
+            </div>
+        </div>
+        <div class="split-form-container">
+            <div class="form-box">
+                <div class="logo-stack">
+                    <span class="logo-nxg">NXG</span>
+                    <span class="logo-text">NexGen</span>
+                </div>
+                <form onsubmit="handleStaffAdminLogin(event)" autocomplete="off">
+                    <input type="text" id="staff-login-id" class="input-field" placeholder="Staff / Admin ID (STF01 or ADM01)" oninput="updateStaffAdminVisual(this.value)" required>
+                    <input type="password" id="staff-login-pass" class="input-field" placeholder="Password" autocomplete="new-password" required>
+                    <div class="form-links-left">
+                        <a href="#" onclick="switchView('view-forgot-pass')">Forgot password ?</a>
+                    </div>
+                    <button type="submit" class="btn-primary-outline">Sign in</button>
+                </form>
+                <div class="form-footer-links">
+                    <p>Don't have an account? <a href="#" onclick="openStaffAdminRegister()">Register now</a></p>
+                    <p><a href="#" onclick="switchView('view-user-login')">User login</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Staff / Admin Registration -->
+    <section id="view-staff-register" class="auth-card-screen">
+        <div class="card-form">
+            <form onsubmit="handleRegister(event, 'staff')" autocomplete="off">
+                <div class="form-grid-2">
+                    <div class="input-group">
+                        <label>Name :</label>
+                        <input type="text" class="input-field" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Password :</label>
+                        <input type="password" class="input-field" autocomplete="new-password" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Email :</label>
+                        <input type="text" inputmode="tel" class="input-field" placeholder="e.g. 011-12345678 or staff@email.com" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Re-Enter Password :</label>
+                        <input type="password" class="input-field" autocomplete="new-password" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Staff / Admin ID :</label>
+                        <input type="text" class="input-field" placeholder="STF... or ADM..." required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-full-outline">Register</button>
+            </form>
+            <div class="card-bottom-links">
+                <a href="#" onclick="switchView('view-user-register')">User registration</a>
+                <span>Already have account? <a href="#" onclick="openStaffAdminLogin('staff')">Login in</a></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Forgot Password -->
+    <section id="view-forgot-pass" class="auth-card-screen">
+        <div class="card-form">
+            <h2 class="card-title">Forgot password</h2>
+            <form onsubmit="handlePasswordReset(event)" autocomplete="off">
+                <div class="horizontal-input-row">
+                    <label>Email/no phone :</label>
+                    <div class="otp-input-group">
+                        <input type="text" inputmode="tel" placeholder="Type phone number or email" required>
+                        <button type="button" class="btn-otp" onclick="sendOtpNotice()">Send OTP</button>
+                    </div>
+                </div>
+                <div class="horizontal-input-row">
+                    <label>Enter OTP :</label>
+                    <input type="text" inputmode="numeric" class="input-field" required>
+                </div>
+                <div class="horizontal-input-row">
+                    <label>Enter new password:</label>
+                    <input type="password" class="input-field" autocomplete="new-password" required>
+                </div>
+                <div class="horizontal-input-row">
+                    <label>Re-Enter new password :</label>
+                    <input type="password" class="input-field" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="btn-full-outline">Submit</button>
+            </form>
+            <div class="card-bottom-links" style="justify-content: center;">
+                <a href="#" onclick="switchView('view-home')">Back to Home</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= DASHBOARD LAYOUT ================= -->
+    <div id="app-dashboard" class="dashboard-wrapper hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span class="nxg">NXG</span>
+                <span class="brand-name">NexGen</span>
+            </div>
+
+            <div class="profile-section">
+                <div class="avatar-circle" id="sidebar-avatar">
+                    <span id="avatar-initials">U</span>
+                </div>
+                <h3 id="sidebar-role-label">User</h3>
+            </div>
+
+            <nav id="sidebar-nav" class="sidebar-nav"></nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="search-bar">
+                    <span class="search-icon">Search</span>
+                    <input type="text" id="global-search" placeholder="Search menu..." onkeyup="handleSearch()">
+                </div>
+                <div class="user-badge">
+                    <span id="topbar-role-label">User</span>
+                </div>
+            </header>
+
+            <!-- CUSTOMER: CATALOG -->
+            <div id="tab-cust-catalog" class="tab-view hidden">
+                <div class="catalog-layout">
+                    <div class="menu-sections" id="customer-menu-container"></div>
+
+                    <div class="cart-panel">
+                        <h3>My Order</h3>
+                        <hr class="dashed-line">
+                        <div id="cart-items-list" class="cart-items-list"></div>
+                        <div class="cart-footer">
+                            <div class="cart-total-display">Total: RM <span id="cart-sidebar-total">0.00</span></div>
+                            <button class="btn-checkout" onclick="switchCustomerTab('orders')">Checkout</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CUSTOMER: ORDERS -->
+            <div id="tab-cust-orders" class="tab-view hidden">
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" onclick="switchOrderSubTab('my-orders', this)">My orders</button>
+                    <button class="sub-tab-btn" onclick="switchOrderSubTab('history', this)">Order History</button>
+                </div>
+
+                <!-- Subtab 1: My Orders / Checkout -->
+                <div id="subtab-my-orders" class="order-summary-box">
+                    <div class="summary-left">
+                        <h3>Order Summary</h3>
+                        <div id="checkout-grid" class="checkout-cards-grid"></div>
+                        <div class="checkout-bottom-bar">
+                            <div class="total-price-block">
+                                <span>Total :</span>
+                                <h2>RM <span id="checkout-total">0.00</span></h2>
+                            </div>
+                            <button class="btn-order-now" onclick="placeOrder()">Order Now</button>
+                        </div>
+                    </div>
+
+                    <div class="summary-right">
+                        <div class="option-group">
+                            <label>Payment method</label>
+                            <div class="pill-selector" id="payment-options">
+                                <button type="button" class="opt-btn active" onclick="selectPaymentMethod(this, 'Cash')">Cash</button>
+                                <button type="button" class="opt-btn" onclick="selectPaymentMethod(this, 'QR')">card</button>
+                                <button type="button" class="opt-btn" onclick="selectPaymentMethod(this, 'QR')">QR</button>
+                            </div>
+                        </div>
+
+                        <!-- Auto QR Generator Container -->
+                        <div id="qr-generator-box" class="qr-box hidden">
+                            <div class="qr-header">
+                                <strong>Auto QR Payment</strong>
+                                <span id="qr-amount-badge">RM 0.00</span>
+                            </div>
+                            <div id="qr-code-render" class="qr-canvas"></div>
+                            <small id="qr-ref-text" class="qr-ref"></small>
+                        </div>
+
+                        <div class="option-group">
+                            <label>Pickup options</label>
+                            <div class="pill-selector" id="pickup-options">
+                                <button type="button" class="opt-btn active" onclick="selectPickupOption(this, 'Standard')">Standard</button>
+                                <button type="button" class="opt-btn" onclick="selectPickupOption(this, 'Priority')">Priority</button>
+                            </div>
+                        </div>
+
+                        <div class="option-group">
+                            <div class="note-label-row">
+                                <label for="order-note">Note</label>
+                                <button type="button" class="btn-clear-note" onclick="clearOrderNote()">Clear Note</button>
+                            </div>
+                            <textarea id="order-note" rows="4" placeholder="E.g., Ayam bahagian dada, kurang pedas..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subtab 2: Order History -->
+                <div id="subtab-history" class="cards-row hidden"></div>
+ 
+                <!-- Subtab 3: Order Schedule -->
+                <div id="subtab-schedule" class="cards-row hidden">
+                    <div class="receipt-card">
+                        <div class="schedule-header">
+                            <h3>Every Monday (1 PM)</h3>
+                            <label class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <hr class="dashed-line">
+                        <ul class="receipt-list">
+                            <li><span>Nasi</span> <span>x1 &nbsp; RM 1.00</span></li>
+                            <li><span>Ayam masak merah</span> <span>x1 &nbsp; RM 2.00</span></li>
+                            <li><span>Ayam goreng</span> <span>x1 &nbsp; RM 2.00</span></li>
+                            <li><span>Teh o Ais</span> <span>x1 &nbsp; RM 1.50</span></li>
+                        </ul>
+                        <hr class="dashed-line">
+                        <div class="receipt-total">
+                            <span>Total</span>
+                            <strong>RM 6.50</strong>
+                        </div>
+                        <div class="schedule-btns">
+                            <button class="btn-block-outline" onclick="alert('Edit scheduled menu')">Edit menu</button>
+                            <button class="btn-block-outline" onclick="alert('Edit schedule day and time')">Edit Date and Time</button>
+                        </div>
+                    </div>
+
+                    <div class="add-schedule-card" onclick="alert('Create new recurring order schedule')">
+                        <span>+</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CUSTOMER: FEEDBACK -->
+            <div id="tab-cust-feedback" class="tab-view hidden">
+                <div class="feedback-container">
+                    <h2>Leave Us A Feedback</h2>
+                    <p class="subtitle">Your feedback helps us improve our service.</p>
+                    <hr class="dashed-line">
+
+                    <form onsubmit="submitFeedback(event)">
+                        <div id="rating-grid" class="rating-grid"></div>
+
+                        <textarea id="feedback-comment" class="feedback-textarea" rows="5" placeholder="Write your comment here..."></textarea>
+                        <div style="text-align: right; margin-top: 15px;">
+                            <button type="submit" class="btn-checkout">Submit Feedback</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- STAFF: CATALOG -->
+            <div id="tab-staff-catalog" class="tab-view hidden">
+                <div id="staff-menu-container"></div>
+            </div>
+
+            <!-- STAFF: ORDERS -->
+            <div id="tab-staff-orders" class="tab-view hidden">
+                <div class="cards-row" id="staff-orders-list"></div>
+            </div>
+
+            <!-- ADMIN: REPORT -->
+            <div id="tab-admin-report" class="tab-view hidden">
+                <div class="kpi-row">
+                    <div class="kpi-card">
+                        <span>Today gross sales</span>
+                        <h1>RM 1500</h1>
+                    </div>
+                    <div class="kpi-card">
+                        <span>Completed Orders</span>
+                        <h1>354</h1>
+                    </div>
+                    <div class="kpi-card">
+                        <span>Active in kitchen</span>
+                        <h1>12</h1>
+                    </div>
+                </div>
+
+                <h3 class="section-heading">Top Selling Menu Items</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Item & Category</th>
+                            <th>Units sold</th>
+                            <th>Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>Nasi lemak (Food)</td>
+                            <td>112</td>
+                            <td>RM 434</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>Kari ayam (Food)</td>
+                            <td>94</td>
+                            <td>RM 400</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>Ayam masak kurmak (Food)</td>
+                            <td>67</td>
+                            <td>RM 367</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ADMIN: ORDERS -->
+            <div id="tab-admin-orders" class="tab-view hidden"><div class="cards-row" id="admin-orders-container"></div></div>
+
+            <!-- ADMIN: FEEDBACK -->
+            <div id="tab-admin-feedback" class="tab-view hidden">
+                <table class="data-table feedback-matrix">
+                    <thead>
+                        <tr>
+                            <th>User / QnA</th>
+                            <th>1. Food quality</th>
+                            <th>2. Food prices</th>
+                            <th>3. Ordering process</th>
+                            <th>4. Waiting time</th>
+                            <th>5. Overall service</th>
+                            <th>Comment</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-feedback-tbody"></tbody>
+                </table>
+                <div class="table-actions">
+                    <button class="btn-sm-outline" onclick="window.print()">Print</button>
+                    <button class="btn-sm-outline" onclick="exportAdminFeedback()">Save As</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/authentication.js"></script>
+    <script src="js/dashboard-navigation.js"></script>
+    <script src="js/customer-catalog-cart.js"></script>
+    <script src="js/customer-orders.js"></script>
+    <script src="js/feedback.js"></script>
+    <script src="js/staff-management.js"></script>
+    <script src="js/global-search.js"></script>
+    <script src="js/admin-management.js"></script>
+</body>
+</html>

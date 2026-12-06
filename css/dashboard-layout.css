@@ -1,0 +1,122 @@
+.dashboard-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 240px;
+    background-color: var(--brown-primary);
+    color: #fff;
+    border-top-right-radius: 28px;
+    border-bottom-right-radius: 28px;
+    padding: 28px 0;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.sidebar-brand {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.sidebar-brand .nxg {
+    display: block;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.sidebar-brand .brand-name {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.profile-section {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.avatar-circle {
+    width: 96px;
+    height: 96px;
+    background: #fff;
+    color: var(--brown-primary);
+    border: 3px solid #111;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 900;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 24px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 15px;
+    border-top-left-radius: 14px;
+    border-bottom-left-radius: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.nav-item.active {
+    background: #fff;
+    color: var(--brown-primary);
+}
+
+.main-content {
+    flex: 1;
+    padding: 24px 36px;
+    overflow-y: auto;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 26px;
+}
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1.5px solid #374151;
+    border-radius: 12px;
+    padding: 8px 16px;
+    width: 340px;
+}
+
+.search-icon {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.search-bar input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 14px;
+}
+
+.user-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
