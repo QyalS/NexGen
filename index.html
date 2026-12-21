@@ -23,8 +23,7 @@
             <h1 class="hero-title">NexGen</h1>
             <p class="hero-subtitle">FOOD ORDERING SYSTEM</p>
             <div class="hero-buttons">
-                <button class="btn-pill btn-outline" onclick="switchView('view-user-login')">LOGIN</button>
-                <button class="btn-pill btn-outline" onclick="switchView('view-user-register')">REGISTER</button>
+                <button class="btn-pill btn-outline" onclick="switchView('view-user-login')">   GET STARTED   </button>
             </div>
         </div>
     </section>
@@ -44,7 +43,7 @@
                     <span class="logo-text">NexGen</span>
                 </div>
                 <form onsubmit="handleLogin(event, 'customer')" autocomplete="off">
-                    <input type="text" id="cust-login-id" class="input-field" placeholder="Email / phone number" required>
+                    <input type="email" id="cust-login-id" class="input-field" placeholder="Email" required>
                     <input type="password" id="cust-login-pass" class="input-field" placeholder="Password" autocomplete="new-password" required>
                     <div class="form-links-left">
                         <a href="#" onclick="switchView('view-forgot-pass')">Forgot password ?</a>
@@ -73,8 +72,8 @@
                         <input type="password" class="input-field" autocomplete="new-password" required>
                     </div>
                     <div class="input-group">
-                        <label>Email:</label>
-                        <input type="text" inputmode="tel" class="input-field" placeholder="e.g. 011-12345678 or name@email.com" required>
+                        <label>Email :</label>
+                        <input type="text" inputmode="email" class="input-field" placeholder="e.g. name@email.com" required>
                     </div>
                     <div class="input-group">
                         <label>Re-Enter Password :</label>
@@ -121,7 +120,7 @@
     </section>
 
     <!-- 5. Staff / Admin Registration -->
-    <section id="view-staff-register" class="auth-card-screen">
+    <section id="view-staff-register" class="auth-card-screen register-staff">
         <div class="card-form">
             <form onsubmit="handleRegister(event, 'staff')" autocomplete="off">
                 <div class="form-grid-2">
@@ -135,7 +134,7 @@
                     </div>
                     <div class="input-group">
                         <label>Email :</label>
-                        <input type="text" inputmode="tel" class="input-field" placeholder="e.g. 011-12345678 or staff@email.com" required>
+                        <input type="email" inputmode="email" class="input-field" placeholder="e.g. staff@email.com" required>
                     </div>
                     <div class="input-group">
                         <label>Re-Enter Password :</label>
@@ -150,7 +149,7 @@
             </form>
             <div class="card-bottom-links">
                 <a href="#" onclick="switchView('view-user-register')">User registration</a>
-                <span>Already have account? <a href="#" onclick="openStaffAdminLogin('staff')">Login in</a></span>
+
             </div>
         </div>
     </section>
@@ -159,28 +158,36 @@
     <section id="view-forgot-pass" class="auth-card-screen">
         <div class="card-form">
             <h2 class="card-title">Forgot password</h2>
-            <form onsubmit="handlePasswordReset(event)" autocomplete="off">
+            <form id="forgot-password-form" onsubmit="handlePasswordReset(event)" autocomplete="off">
                 <div class="horizontal-input-row">
-                    <label>Email/no phone :</label>
-                    <div class="otp-input-group">
-                        <input type="text" inputmode="tel" placeholder="Type phone number or email" required>
-                        <button type="button" class="btn-otp" onclick="sendOtpNotice()">Send OTP</button>
-                    </div>
+                    <label for="reset-identity">Registered email :</label>
+                    <input id="reset-identity" type="text" class="input-field" placeholder="Enter your registered email" required>
+                </div>
+                <div class="otp-method-row">
+                    <label>Receive OTP via:</label>
+
+                    <button type="button"
+                    id="send-otp-button"
+                    class="btn-otp"
+                    onclick="sendOtpNotice()">
+                    Send OTP
+                </button>
+            </div>
+                <div class="horizontal-input-row">
+                    <label for="reset-otp">Enter OTP :</label>
+                    <input id="reset-otp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" class="input-field" placeholder="6-digit OTP" required>
                 </div>
                 <div class="horizontal-input-row">
-                    <label>Enter OTP :</label>
-                    <input type="text" inputmode="numeric" class="input-field" required>
+                    <label for="reset-new-password">Enter new password:</label>
+                    <input id="reset-new-password" type="password" class="input-field" minlength="8" autocomplete="new-password" required>
                 </div>
                 <div class="horizontal-input-row">
-                    <label>Enter new password:</label>
-                    <input type="password" class="input-field" autocomplete="new-password" required>
+                    <label for="reset-confirm-password">Re-Enter new password :</label>
+                    <input id="reset-confirm-password" type="password" class="input-field" minlength="8" autocomplete="new-password" required>
                 </div>
-                <div class="horizontal-input-row">
-                    <label>Re-Enter new password :</label>
-                    <input type="password" class="input-field" autocomplete="new-password" required>
-                </div>
-                <button type="submit" class="btn-full-outline">Submit</button>
+                <button type="submit" class="btn-full-outline">Reset Password</button>
             </form>
+            <div id="forgot-password-message" role="status" aria-live="polite"></div>
             <div class="card-bottom-links" style="justify-content: center;">
                 <a href="#" onclick="switchView('view-home')">Back to Home</a>
             </div>
@@ -238,6 +245,7 @@
                 <div class="sub-tabs">
                     <button class="sub-tab-btn active" onclick="switchOrderSubTab('my-orders', this)">My orders</button>
                     <button class="sub-tab-btn" onclick="switchOrderSubTab('history', this)">Order History</button>
+                    <button class="sub-tab-btn" onclick="switchOrderSubTab('schedule', this)">Schedule</button>
                 </div>
 
                 <!-- Subtab 1: My Orders / Checkout -->
@@ -259,7 +267,6 @@
                             <label>Payment method</label>
                             <div class="pill-selector" id="payment-options">
                                 <button type="button" class="opt-btn active" onclick="selectPaymentMethod(this, 'Cash')">Cash</button>
-                                <button type="button" class="opt-btn" onclick="selectPaymentMethod(this, 'QR')">card</button>
                                 <button type="button" class="opt-btn" onclick="selectPaymentMethod(this, 'QR')">QR</button>
                             </div>
                         </div>
@@ -294,7 +301,7 @@
 
                 <!-- Subtab 2: Order History -->
                 <div id="subtab-history" class="cards-row hidden"></div>
- 
+
                 <!-- Subtab 3: Order Schedule -->
                 <div id="subtab-schedule" class="cards-row hidden">
                     <div class="receipt-card">
@@ -405,6 +412,27 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- ADMIN: SALES MANAGEMENT -->
+            <div id="tab-admin-sales" class="tab-view hidden">
+                <div class="admin-sales-toolbar">
+                    <div class="sales-filter-field"><label for="sales-from">From</label><input type="date" id="sales-from"></div>
+                    <div class="sales-filter-field"><label for="sales-to">To</label><input type="date" id="sales-to"></div>
+                    <div class="sales-filter-field"><label for="sales-status">Order status</label><select id="sales-status"><option value="All">All statuses</option><option>Preparing</option><option>Ready</option><option>Completed</option><option>Cancelled</option></select></div>
+                    <button class="btn-checkout" type="button" onclick="loadAdminSales()">Filter</button>
+                    <button class="btn-sm-outline" type="button" onclick="exportAdminSales()">Export CSV</button>
+                </div>
+                <div class="kpi-row admin-sales-kpis">
+                    <div class="kpi-card"><span>Completed Sales</span><h1 id="sales-total">RM 0.00</h1></div>
+                    <div class="kpi-card"><span>Completed Orders</span><h1 id="sales-completed">0</h1></div>
+                    <div class="kpi-card"><span>All Orders in Period</span><h1 id="sales-count">0</h1></div>
+                </div>
+                <h3 class="section-heading">Sales Transactions</h3>
+                <div class="admin-sales-table-wrap"><table class="data-table admin-sales-table">
+                    <thead><tr><th>Date & Time</th><th>Order ID</th><th>Customer</th><th>Payment</th><th>Status</th><th>Total</th><th>Documents</th></tr></thead>
+                    <tbody id="admin-sales-tbody"><tr><td colspan="7">Select a date range to view sales.</td></tr></tbody>
+                </table></div>
             </div>
 
             <!-- ADMIN: ORDERS -->

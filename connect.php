@@ -5,7 +5,7 @@
  */
 $host = 'localhost';
 $user = 'root';
-$password = '123456'; 
+$password = 'root123'; 
 $database = 'nexgen_db';
 
 mysqli_report(MYSQLI_REPORT_OFF);

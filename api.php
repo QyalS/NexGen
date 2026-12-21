@@ -56,7 +56,6 @@ function normalizeSmsNumber($number) {
     if (preg_match('/^0[1-9][0-9]{7,9}$/', $digits)) return '+60' . substr($digits, 1);
     return '';
 }
-
 function sendOtpSms($to, $otp, $cfg) {
     $sms = $cfg['sms'] ?? [];
     foreach (['account_sid','auth_token','from_number'] as $key) {
@@ -90,15 +89,12 @@ if ($action === 'request_password_otp') {
     if ($channel === 'email' && !filter_var($identity, FILTER_VALIDATE_EMAIL)) out(['success'=>false,'message'=>'Enter a valid registered email address to receive Email OTP.'],422);
     if ($channel === 'sms' && normalizeSmsNumber($identity) === '') out(['success'=>false,'message'=>'Enter a valid registered phone number, e.g. 0123456789 or +60123456789.'],422);
     $s=$conn->prepare('SELECT user_id,email_phone FROM users WHERE email_phone=? LIMIT 1');
-    $s->bind_param('s',$identity); 
-    $s->execute(); $account=$s->get_result()->fetch_assoc();
+    $s->bind_param('s',$identity); $s->execute(); $account=$s->get_result()->fetch_assoc();
     if (!$account) out(['success'=>false,'message'=>'No account matches that email/phone. Please check the details or register first.'],404);
     $s=$conn->prepare('SELECT created_at FROM password_reset_otps WHERE user_id=? AND created_at > DATE_SUB(NOW(), INTERVAL 60 SECOND) ORDER BY otp_id DESC LIMIT 1');
-    $s->bind_param('i',$account['user_id']); 
-    $s->execute();
+    $s->bind_param('i',$account['user_id']); $s->execute();
     if ($s->get_result()->fetch_assoc()) out(['success'=>false,'message'=>'Please wait 60 seconds before requesting another OTP.'],429);
-    $cfg=otpConfig(); 
-    $otp=(string)random_int(100000,999999); $hash=password_hash($otp,PASSWORD_DEFAULT);
+    $cfg=otpConfig(); $otp=(string)random_int(100000,999999); $hash=password_hash($otp,PASSWORD_DEFAULT);
     try {
         if ($channel==='email') sendOtpEmail($identity,$otp,$cfg); else sendOtpSms($identity,$otp,$cfg);
     } catch (Throwable $e) {
@@ -110,27 +106,20 @@ if ($action === 'request_password_otp') {
     if(!$s->execute()) out(['success'=>false,'message'=>'Could not create OTP. Please try again.'],500);
     out(['success'=>true,'message'=>'OTP sent successfully. Check your '.($channel==='email'?'email inbox/spam folder':'SMS messages').'. It expires in 5 minutes.']);
 }
-
 if ($action === 'reset_password') {
-    $identity=trim($data['identity']??''); 
-    $channel=$data['channel']??''; 
-    $otp=trim($data['otp']??'');
-    $pass=$data['password']??''; 
-    $confirm=$data['confirm']??'';
+    $identity=trim($data['identity']??''); $channel=$data['channel']??''; $otp=trim($data['otp']??'');
+    $pass=$data['password']??''; $confirm=$data['confirm']??'';
     if($identity==='' || !in_array($channel,['email','sms'],true) || !preg_match('/^[0-9]{6}$/',$otp)) out(['success'=>false,'message'=>'Enter your account details and the 6-digit OTP.'],422);
     if(strlen($pass)<8) out(['success'=>false,'message'=>'Password must be at least 8 characters.'],422);
     if($pass!==$confirm) out(['success'=>false,'message'=>'New passwords do not match.'],422);
     $s=$conn->prepare('SELECT user_id FROM users WHERE email_phone=? LIMIT 1'); $s->bind_param('s',$identity); $s->execute(); $account=$s->get_result()->fetch_assoc();
     if(!$account) out(['success'=>false,'message'=>'Account not found.'],404);
     $s=$conn->prepare('SELECT otp_id,otp_hash,attempts FROM password_reset_otps WHERE user_id=? AND channel=? AND used_at IS NULL AND expires_at>NOW() ORDER BY otp_id DESC LIMIT 1');
-    $s->bind_param('is',$account['user_id'],$channel); 
-    $s->execute(); 
-    $record=$s->get_result()->fetch_assoc();
+    $s->bind_param('is',$account['user_id'],$channel); $s->execute(); $record=$s->get_result()->fetch_assoc();
     if(!$record) out(['success'=>false,'message'=>'OTP expired or not found. Request a new OTP.'],422);
     if((int)$record['attempts']>=5) out(['success'=>false,'message'=>'Too many incorrect attempts. Request a new OTP.'],429);
     if(!password_verify($otp,$record['otp_hash'])) {
-        $s=$conn->prepare('UPDATE password_reset_otps SET attempts=attempts+1 WHERE otp_id=?'); 
-        $s->bind_param('i',$record['otp_id']); $s->execute();
+        $s=$conn->prepare('UPDATE password_reset_otps SET attempts=attempts+1 WHERE otp_id=?'); $s->bind_param('i',$record['otp_id']); $s->execute();
         out(['success'=>false,'message'=>'Incorrect OTP. Please try again.'],422);
     }
     $newHash=password_hash($pass,PASSWORD_DEFAULT);
@@ -145,39 +134,22 @@ if ($action === 'reset_password') {
 }
 
 if ($action === 'register') {
-    $name=trim($data['name']??''); 
-    $login=trim($data['login']??''); 
-    $pass=$data['password']??''; 
-    $confirm=$data['confirm']??''; 
-    $requested=$data['role']??'customer'; 
-    $code=strtoupper(trim($data['staff_code']??''));
+    $name=trim($data['name']??''); $login=trim($data['login']??''); $pass=$data['password']??''; $confirm=$data['confirm']??''; $requested=$data['role']??'customer'; $code=strtoupper(trim($data['staff_code']??''));
     if ($name==='' || $login==='' || strlen($pass)<6) out(['success'=>false,'message'=>'Complete all fields. Password must be at least 6 characters.'],422);
     if ($pass!==$confirm) out(['success'=>false,'message'=>'Passwords do not match.'],422);
-    $role='customer'; 
-    if ($requested==='staff') { 
-        if (preg_match('/^ADM[A-Z0-9]+$/',$code)) $role='admin'; 
-    elseif (preg_match('/^STF[A-Z0-9]+$/',$code)) $role='staff'; 
-    else out(['success'=>false,'message'=>'Staff ID must start with STF or ADM.'],422); 
-    }
+    $role='customer'; if ($requested==='staff') { if (preg_match('/^ADM[A-Z0-9]+$/',$code)) $role='admin'; elseif (preg_match('/^STF[A-Z0-9]+$/',$code)) $role='staff'; else out(['success'=>false,'message'=>'Staff ID must start with STF or ADM.'],422); }
     $stmt=$conn->prepare('INSERT INTO users (staff_code,full_name,email_phone,password_hash,role) VALUES (?,?,?,?,?)');
-    $hash=password_hash($pass,PASSWORD_DEFAULT); 
-    $staffCode=in_array($role,['staff','admin'],true)?$code:null; 
-    $stmt->bind_param('sssss',$staffCode,$name,$login,$hash,$role);
+    $hash=password_hash($pass,PASSWORD_DEFAULT); $staffCode=in_array($role,['staff','admin'],true)?$code:null; $stmt->bind_param('sssss',$staffCode,$name,$login,$hash,$role);
     if (!$stmt->execute()) out(['success'=>false,'message'=>'Email/phone or Staff ID is already registered.'],409);
     out(['success'=>true,'message'=>'Registration successful. You can now log in.']);
 }
-
 if ($action === 'login') {
     $login=trim($data['login']??''); $pass=$data['password']??'';
     $stmt=$conn->prepare('SELECT user_id,staff_code,full_name,email_phone,password_hash,role FROM users WHERE email_phone=? OR staff_code=? LIMIT 1');
-    $stmt->bind_param('ss',$login,$login); 
-    $stmt->execute(); 
-    $user=$stmt->get_result()->fetch_assoc();
+    $stmt->bind_param('ss',$login,$login); $stmt->execute(); $user=$stmt->get_result()->fetch_assoc();
     if (!$user || !password_verify($pass,$user['password_hash'])) out(['success'=>false,'message'=>'Invalid login ID or password.'],401);
-    unset($user['password_hash']); 
-    $_SESSION['user']=$user; out(['success'=>true,'user'=>$user]);
+    unset($user['password_hash']); $_SESSION['user']=$user; out(['success'=>true,'user'=>$user]);
 }
-
 if ($action === 'logout') { session_destroy(); out(['success'=>true]); }
 $user=requireUser();
 if ($action === 'me') out(['success'=>true,'user'=>$user]);
@@ -185,72 +157,27 @@ if ($action === 'menu') {
     $result=$conn->query("SELECT m.item_id AS id,m.item_name AS name,c.category_name AS category,m.price,m.is_available AS available,m.is_hidden AS hidden FROM menu_items m JOIN categories c ON c.category_id=m.category_id ORDER BY c.category_id,m.item_id");
     out(['success'=>true,'items'=>$result->fetch_all(MYSQLI_ASSOC)]);
 }
-
 if ($action === 'add_menu' || $action === 'toggle_menu') {
     if (!in_array($user['role'],['staff','admin'])) out(['success'=>false,'message'=>'Access denied.'],403);
-    if ($action==='add_menu') { $name=trim($data['name']??''); 
-    $cat=$data['category']??''; 
-    $price=(float)($data['price']??0); 
-    $s=$conn->prepare('SELECT category_id FROM categories WHERE category_name=?'); 
-    $s->bind_param('s',$cat); $s->execute(); 
-    $c=$s->get_result()->fetch_assoc(); 
-    if (!$name||!$c||$price<=0) out(['success'=>false,'message'=>'Invalid menu details.'],422); 
-    $s=$conn->prepare('INSERT INTO menu_items(category_id,item_name,price) VALUES(?,?,?)'); 
-    $s->bind_param('isd',$c['category_id'],$name,$price); 
-    $s->execute(); out(['success'=>true]); 
-    }
-    $id=(int)($data['id']??0); 
-    $field=($data['field']??'')==='available'?'is_available':'is_hidden'; 
-    $value=(int)!!($data['value']??false); 
-    $s=$conn->prepare("UPDATE menu_items SET $field=? WHERE item_id=?"); 
-    $s->bind_param('ii',$value,$id); $s->execute(); out(['success'=>true]);
+    if ($action==='add_menu') { $name=trim($data['name']??''); $cat=$data['category']??''; $price=(float)($data['price']??0); $s=$conn->prepare('SELECT category_id FROM categories WHERE category_name=?'); $s->bind_param('s',$cat); $s->execute(); $c=$s->get_result()->fetch_assoc(); if (!$name||!$c||$price<=0) out(['success'=>false,'message'=>'Invalid menu details.'],422); $s=$conn->prepare('INSERT INTO menu_items(category_id,item_name,price) VALUES(?,?,?)'); $s->bind_param('isd',$c['category_id'],$name,$price); $s->execute(); out(['success'=>true]); }
+    $id=(int)($data['id']??0); $field=($data['field']??'')==='available'?'is_available':'is_hidden'; $value=(int)!!($data['value']??false); $s=$conn->prepare("UPDATE menu_items SET $field=? WHERE item_id=?"); $s->bind_param('ii',$value,$id); $s->execute(); out(['success'=>true]);
 }
-
 if ($action === 'place_order') {
     if ($user['role']!=='customer') out(['success'=>false,'message'=>'Customer account required.'],403);
-    $items=$data['items']??[]; 
-    if (!$items) out(['success'=>false,'message'=>'Your cart is empty.'],422);
-    $payment=$data['payment']??'Cash'; 
-    $pickup=$data['pickup']??'Standard'; 
-    if (!in_array($payment,['Cash','Cards','QR'])||!in_array($pickup,['Standard','Priority'])) out(['success'=>false,'message'=>'Invalid order option.'],422);
-    $conn->begin_transaction(); 
-    try { $number='NXG'.date('ymdHis').random_int(10,99); 
-    $note=trim($data['note']??''); $total=0; $rows=[];
-      foreach($items as $it){$id=(int)($it['id']??0);
-      $qty=(int)($it['qty']??0);
-      if($qty<1)throw new Exception('Invalid quantity.');
-      $s=$conn->prepare('SELECT item_name,price,is_available,is_hidden FROM menu_items WHERE item_id=?');
-      $s->bind_param('i',$id);$s->execute();
-      $m=$s->get_result()->fetch_assoc();
-      if(!$m||!$m['is_available']||$m['is_hidden'])throw new Exception('An item is unavailable. Please refresh the menu.');
-      $line=(float)$m['price']*$qty;$total+=$line;
-      $rows[]=[$id,$m['item_name'],(float)$m['price'],$qty,$line];}
-      $s=$conn->prepare('INSERT INTO orders(order_number,customer_id,payment_method,pickup_option,order_note,total_amount) VALUES(?,?,?,?,?,?)');
-      $s->bind_param('sisssd',$number,$user['user_id'],$payment,$pickup,$note,$total);
-      $s->execute();$orderId=$conn->insert_id;
-      $s=$conn->prepare('INSERT INTO order_items(order_id,item_id,item_name,unit_price,quantity,line_total) VALUES(?,?,?,?,?,?)');foreach($rows as $r){$s->bind_param('iisdid',$orderId,$r[0],$r[1],$r[2],$r[3],$r[4]);$s->execute();}$conn->commit();
-      out(['success'=>true,'order_number'=>$number,'total'=>$total]);
+    $items=$data['items']??[]; if (!$items) out(['success'=>false,'message'=>'Your cart is empty.'],422);
+    $payment=$data['payment']??'Cash'; $pickup=$data['pickup']??'Standard'; if (!in_array($payment,['Cash','QR'])||!in_array($pickup,['Standard','Priority','Schedule'])) out(['success'=>false,'message'=>'Invalid order option.'],422);
+    $conn->begin_transaction(); try { $number='NXG'.date('ymdHis').random_int(10,99); $note=trim($data['note']??''); $total=0; $rows=[];
+      foreach($items as $it){$id=(int)($it['id']??0);$qty=(int)($it['qty']??0);if($qty<1)throw new Exception('Invalid quantity.');$s=$conn->prepare('SELECT item_name,price,is_available,is_hidden FROM menu_items WHERE item_id=?');$s->bind_param('i',$id);$s->execute();$m=$s->get_result()->fetch_assoc();if(!$m||!$m['is_available']||$m['is_hidden'])throw new Exception('An item is unavailable. Please refresh the menu.');$line=(float)$m['price']*$qty;$total+=$line;$rows[]=[$id,$m['item_name'],(float)$m['price'],$qty,$line];}
+      $s=$conn->prepare('INSERT INTO orders(order_number,customer_id,payment_method,pickup_option,order_note,total_amount) VALUES(?,?,?,?,?,?)');$s->bind_param('sisssd',$number,$user['user_id'],$payment,$pickup,$note,$total);$s->execute();$orderId=$conn->insert_id;
+      $s=$conn->prepare('INSERT INTO order_items(order_id,item_id,item_name,unit_price,quantity,line_total) VALUES(?,?,?,?,?,?)');foreach($rows as $r){$s->bind_param('iisdid',$orderId,$r[0],$r[1],$r[2],$r[3],$r[4]);$s->execute();}$conn->commit();out(['success'=>true,'order_number'=>$number,'total'=>$total]);
     } catch(Throwable $e){$conn->rollback();out(['success'=>false,'message'=>$e->getMessage()],422);}
 }
-
 if ($action === 'orders') {
     $where=$user['role']==='customer'?'WHERE o.customer_id=?':($user['role']==='staff'?'WHERE o.order_status IN (\'Preparing\',\'Ready\')':'');
     if($user['role']==='customer'){$s=$conn->prepare("SELECT o.* FROM orders o $where ORDER BY o.ordered_at DESC");$s->bind_param('i',$user['user_id']);$s->execute();$res=$s->get_result();}else{$res=$conn->query("SELECT o.*,u.full_name FROM orders o JOIN users u ON u.user_id=o.customer_id $where ORDER BY o.ordered_at ASC");}
-    $orders=[];while($o=$res->fetch_assoc()){$o['items']=[];
-    $s=$conn->prepare('SELECT item_name AS name,quantity AS qty,unit_price,line_total FROM order_items WHERE order_id=?');
-    $s->bind_param('i',$o['order_id']);
-    $s->execute();$o['items']=$s->get_result()->fetch_all(MYSQLI_ASSOC);
-    $orders[]=$o;}out(['success'=>true,'orders'=>$orders]);
+    $orders=[];while($o=$res->fetch_assoc()){$o['items']=[];$s=$conn->prepare('SELECT item_name AS name,quantity AS qty,unit_price,line_total FROM order_items WHERE order_id=?');$s->bind_param('i',$o['order_id']);$s->execute();$o['items']=$s->get_result()->fetch_all(MYSQLI_ASSOC);$orders[]=$o;}out(['success'=>true,'orders'=>$orders]);
 }
-
-if ($action === 'update_order') {
-    if(!in_array($user['role'],['staff','admin']))out(['success'=>false,'message'=>'Access denied.'],403);$id=(int)($data['id']??0);
-$status=$data['status']??'';
-if(!in_array($status,['Ready','Completed']))out(['success'=>false,'message'=>'Invalid status.'],422);
-$s=$conn->prepare('UPDATE orders SET order_status=? WHERE order_id=?');
-$s->bind_param('si',$status,$id);$s->execute();out(['success'=>true]);
-}
-
+if ($action === 'update_order') {if(!in_array($user['role'],['staff','admin']))out(['success'=>false,'message'=>'Access denied.'],403);$id=(int)($data['id']??0);$status=$data['status']??'';if(!in_array($status,['Ready','Completed']))out(['success'=>false,'message'=>'Invalid status.'],422);$s=$conn->prepare('UPDATE orders SET order_status=? WHERE order_id=?');$s->bind_param('si',$status,$id);$s->execute();out(['success'=>true]);}
 if ($action === 'feedback') {
     if ($user['role'] !== 'customer') out(['success'=>false,'message'=>'Customer account required.'],403);
     $ratings = $data['ratings'] ?? [];
@@ -282,13 +209,7 @@ if ($action === 'feedback') {
         out(['success'=>false,'message'=>'Unable to save feedback. Please try again.'],500);
     }
 }
-
-if ($action === 'admin_report') {if($user['role']!=='admin')out(['success'=>false,'message'=>'Admin access required.'],403);
-$summary=$conn->query("SELECT COALESCE(SUM(CASE WHEN DATE(ordered_at)=CURDATE() AND order_status='Completed' THEN total_amount ELSE 0 END),0) sales, SUM(CASE WHEN order_status='Completed' THEN 1 ELSE 0 END) completed, SUM(CASE WHEN order_status IN ('Preparing','Ready') THEN 1 ELSE 0 END) active FROM orders")->fetch_assoc();
-$top=$conn->query('SELECT item_name, SUM(quantity) units, SUM(line_total) revenue FROM order_items GROUP BY item_name ORDER BY units DESC LIMIT 5')->fetch_all(MYSQLI_ASSOC);
-out(['success'=>true,'summary'=>$summary,'top'=>$top]);
-}
-
+if ($action === 'admin_report') {if($user['role']!=='admin')out(['success'=>false,'message'=>'Admin access required.'],403);$summary=$conn->query("SELECT COALESCE(SUM(CASE WHEN DATE(ordered_at)=CURDATE() AND order_status='Completed' THEN total_amount ELSE 0 END),0) sales, SUM(CASE WHEN order_status='Completed' THEN 1 ELSE 0 END) completed, SUM(CASE WHEN order_status IN ('Preparing','Ready') THEN 1 ELSE 0 END) active FROM orders")->fetch_assoc();$top=$conn->query('SELECT item_name, SUM(quantity) units, SUM(line_total) revenue FROM order_items GROUP BY item_name ORDER BY units DESC LIMIT 5')->fetch_all(MYSQLI_ASSOC);out(['success'=>true,'summary'=>$summary,'top'=>$top]);}
 if ($action === 'admin_sales') {
     if ($user['role'] !== 'admin') out(['success'=>false,'message'=>'Admin access required.'],403);
     $from = trim($data['from'] ?? date('Y-m-d'));
@@ -303,27 +224,19 @@ if ($action === 'admin_sales') {
     if ($status !== 'All' && in_array($status,['Preparing','Ready','Completed','Cancelled'],true)) $stmt->bind_param('sss',$from,$to,$status); else $stmt->bind_param('ss',$from,$to);
     $stmt->execute(); $orders=$stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $summaryStmt=$conn->prepare("SELECT COALESCE(SUM(CASE WHEN order_status='Completed' THEN total_amount ELSE 0 END),0) AS sales, SUM(CASE WHEN order_status='Completed' THEN 1 ELSE 0 END) AS completed, SUM(CASE WHEN order_status IN ('Preparing','Ready') THEN 1 ELSE 0 END) AS active, COUNT(*) AS total FROM orders WHERE ordered_at >= ? AND ordered_at < DATE_ADD(?, INTERVAL 1 DAY)");
-    $summaryStmt->bind_param('ss',$from,$to); 
-    $summaryStmt->execute(); 
-    $summary=$summaryStmt->get_result()->fetch_assoc();
+    $summaryStmt->bind_param('ss',$from,$to); $summaryStmt->execute(); $summary=$summaryStmt->get_result()->fetch_assoc();
     out(['success'=>true,'orders'=>$orders,'summary'=>$summary,'from'=>$from,'to'=>$to]);
 }
-
 if ($action === 'admin_order_detail') {
     if ($user['role'] !== 'admin') out(['success'=>false,'message'=>'Admin access required.'],403);
     $id=(int)($data['id']??0);
     $stmt=$conn->prepare('SELECT o.*,u.full_name,u.email_phone FROM orders o JOIN users u ON u.user_id=o.customer_id WHERE o.order_id=? LIMIT 1');
-    $stmt->bind_param('i',$id); 
-    $stmt->execute(); 
-    $order=$stmt->get_result()->fetch_assoc();
+    $stmt->bind_param('i',$id); $stmt->execute(); $order=$stmt->get_result()->fetch_assoc();
     if (!$order) out(['success'=>false,'message'=>'Order not found.'],404);
     $itemsStmt=$conn->prepare('SELECT item_name,unit_price,quantity,line_total FROM order_items WHERE order_id=? ORDER BY order_item_id');
-    $itemsStmt->bind_param('i',$id); 
-    $itemsStmt->execute(); 
-    $order['items']=$itemsStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $itemsStmt->bind_param('i',$id); $itemsStmt->execute(); $order['items']=$itemsStmt->get_result()->fetch_all(MYSQLI_ASSOC);
     out(['success'=>true,'order'=>$order]);
 }
-
 if ($action === 'admin_feedback') {if($user['role']!=='admin')out(['success'=>false,'message'=>'Admin access required.'],403);$res=$conn->query('SELECT f.feedback_id,u.email_phone,f.comment,f.submitted_at,MAX(CASE WHEN r.question_no=1 THEN r.rating END) r1,MAX(CASE WHEN r.question_no=2 THEN r.rating END) r2,MAX(CASE WHEN r.question_no=3 THEN r.rating END) r3,MAX(CASE WHEN r.question_no=4 THEN r.rating END) r4,MAX(CASE WHEN r.question_no=5 THEN r.rating END) r5 FROM feedback f JOIN users u ON u.user_id=f.customer_id LEFT JOIN feedback_ratings r ON r.feedback_id=f.feedback_id GROUP BY f.feedback_id ORDER BY f.submitted_at DESC');out(['success'=>true,'feedback'=>$res->fetch_all(MYSQLI_ASSOC)]);}
 out(['success'=>false,'message'=>'Unknown action.'],404);
 ?>
