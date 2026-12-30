@@ -80,11 +80,20 @@
                         <input type="password" class="input-field" autocomplete="new-password" required>
                     </div>
                 </div>
+                <div class="avatar-picker-group">
+                    <label class="avatar-picker-title">Choose your profile avatar</label>
+                    <div class="avatar-picker" role="radiogroup" aria-label="Choose a profile avatar">
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="1" checked><img src="assets/avatars/avatar-1.svg" alt="Avatar 1"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="2"><img src="assets/avatars/avatar-2.svg" alt="Avatar 2"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="3"><img src="assets/avatars/avatar-3.svg" alt="Avatar 3"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="4"><img src="assets/avatars/avatar-4.svg" alt="Avatar 4"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="5"><img src="assets/avatars/avatar-5.svg" alt="Avatar 5"></label>
+                    </div>
+                </div>
                 <button type="submit" class="btn-full-outline">Register</button>
             </form>
             <div class="card-bottom-links">
-                <a href="#" onclick="openStaffAdminRegister()">Staff / Admin registration</a>
-                <span>Already have account? <a href="#" onclick="switchView('view-user-login')">Login in</a></span>
+                <a href="#" onclick="openStaffAdminRegister()">Staff registration</a>
             </div>
         </div>
     </section>
@@ -141,8 +150,18 @@
                         <input type="password" class="input-field" autocomplete="new-password" required>
                     </div>
                     <div class="input-group">
-                        <label>Staff / Admin ID :</label>
-                        <input type="text" class="input-field" placeholder="STF... or ADM..." required>
+                        <label>Staff ID :</label>
+                        <input type="text" class="input-field" placeholder="STF..." required>
+                    </div>
+                </div>
+                <div class="avatar-picker-group">
+                    <label class="avatar-picker-title">Choose your profile avatar</label>
+                    <div class="avatar-picker" role="radiogroup" aria-label="Choose a profile avatar">
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="1" checked><img src="assets/avatars/avatar-1.svg" alt="Avatar 1"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="2"><img src="assets/avatars/avatar-2.svg" alt="Avatar 2"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="3"><img src="assets/avatars/avatar-3.svg" alt="Avatar 3"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="4"><img src="assets/avatars/avatar-4.svg" alt="Avatar 4"></label>
+                        <label class="avatar-option"><input type="radio" name="avatar_id" value="5"><img src="assets/avatars/avatar-5.svg" alt="Avatar 5"></label>
                     </div>
                 </div>
                 <button type="submit" class="btn-full-outline">Register</button>
@@ -437,6 +456,16 @@
 
             <!-- ADMIN: ORDERS -->
             <div id="tab-admin-orders" class="tab-view hidden"><div class="cards-row" id="admin-orders-container"></div></div>
+
+            <!-- ADMIN: STAFF MANAGEMENT -->
+            <div id="tab-admin-staff" class="tab-view hidden">
+                <h3 class="section-heading">Staff Account Management</h3>
+                <p class="admin-staff-hint">Select a staff member and promote them to an admin. Admin registration is not available on the public registration page.</p>
+                <div class="admin-sales-table-wrap"><table class="data-table">
+                    <thead><tr><th>Staff ID</th><th>Name</th><th>Email / Phone</th><th>Role</th><th>Action</th></tr></thead>
+                    <tbody id="admin-staff-tbody"><tr><td colspan="5">Loading staff accounts...</td></tr></tbody>
+                </table></div>
+            </div>
 
             <!-- ADMIN: FEEDBACK -->
             <div id="tab-admin-feedback" class="tab-view hidden">

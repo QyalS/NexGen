@@ -137,39 +137,115 @@ if ($action === 'register') {
     $name=trim($data['name']??''); $login=trim($data['login']??''); $pass=$data['password']??''; $confirm=$data['confirm']??''; $requested=$data['role']??'customer'; $code=strtoupper(trim($data['staff_code']??''));
     if ($name==='' || $login==='' || strlen($pass)<6) out(['success'=>false,'message'=>'Complete all fields. Password must be at least 6 characters.'],422);
     if ($pass!==$confirm) out(['success'=>false,'message'=>'Passwords do not match.'],422);
-    $role='customer'; if ($requested==='staff') { if (preg_match('/^ADM[A-Z0-9]+$/',$code)) $role='admin'; elseif (preg_match('/^STF[A-Z0-9]+$/',$code)) $role='staff'; else out(['success'=>false,'message'=>'Staff ID must start with STF or ADM.'],422); }
-    $stmt=$conn->prepare('INSERT INTO users (staff_code,full_name,email_phone,password_hash,role) VALUES (?,?,?,?,?)');
-    $hash=password_hash($pass,PASSWORD_DEFAULT); $staffCode=in_array($role,['staff','admin'],true)?$code:null; $stmt->bind_param('sssss',$staffCode,$name,$login,$hash,$role);
+    $role='customer';
+    if ($requested==='staff') {
+        if (!preg_match('/^STF[A-Z0-9]+$/',$code)) out(['success'=>false,'message'=>'Staff ID must start with STF. Admin accounts can only be assigned by an existing admin.'],422);
+        $role='staff';
+    }
+    $avatarId = $role === 'customer' ? max(1, min(5, (int)($data['avatar_id'] ?? 1))) : 1;
+    $stmt=$conn->prepare('INSERT INTO users (staff_code,full_name,email_phone,password_hash,role,avatar_id) VALUES (?,?,?,?,?,?)');
+    $hash=password_hash($pass,PASSWORD_DEFAULT); $staffCode=in_array($role,['staff','admin'],true)?$code:null; $stmt->bind_param('sssssi',$staffCode,$name,$login,$hash,$role,$avatarId);
     if (!$stmt->execute()) out(['success'=>false,'message'=>'Email/phone or Staff ID is already registered.'],409);
     out(['success'=>true,'message'=>'Registration successful. You can now log in.']);
 }
 if ($action === 'login') {
     $login=trim($data['login']??''); $pass=$data['password']??'';
-    $stmt=$conn->prepare('SELECT user_id,staff_code,full_name,email_phone,password_hash,role FROM users WHERE email_phone=? OR staff_code=? LIMIT 1');
+    $stmt=$conn->prepare('SELECT user_id,staff_code,full_name,email_phone,password_hash,role,avatar_id FROM users WHERE email_phone=? OR staff_code=? LIMIT 1');
     $stmt->bind_param('ss',$login,$login); $stmt->execute(); $user=$stmt->get_result()->fetch_assoc();
     if (!$user || !password_verify($pass,$user['password_hash'])) out(['success'=>false,'message'=>'Invalid login ID or password.'],401);
     unset($user['password_hash']); $_SESSION['user']=$user; out(['success'=>true,'user'=>$user]);
 }
 if ($action === 'logout') { session_destroy(); out(['success'=>true]); }
 $user=requireUser();
+if ($action === 'upload_menu_image') {
+    if (!in_array($user['role'], ['staff','admin'], true)) out(['success'=>false,'message'=>'Staff access required.'],403);
+    $itemId=(int)($_POST['item_id'] ?? 0);
+    if ($itemId < 1 || empty($_FILES['food_image'])) out(['success'=>false,'message'=>'Choose a food image first.'],422);
+    $file=$_FILES['food_image'];
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) out(['success'=>false,'message'=>'Image upload failed. Please try again.'],422);
+    if (($file['size'] ?? 0) > 5*1024*1024) out(['success'=>false,'message'=>'Image must be 5MB or smaller.'],422);
+    $imageInfo=@getimagesize($file['tmp_name']);
+    if (!$imageInfo) out(['success'=>false,'message'=>'Please upload a valid JPG, PNG or WEBP image.'],422);
+    $mime=(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $extensions=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+    if (!isset($extensions[$mime])) out(['success'=>false,'message'=>'Only JPG, PNG and WEBP images are allowed.'],422);
+    $check=$conn->prepare('SELECT item_id,image_path FROM menu_items WHERE item_id=? LIMIT 1');
+    $check->bind_param('i',$itemId);$check->execute();$existing=$check->get_result()->fetch_assoc();
+    if (!$existing) out(['success'=>false,'message'=>'Food item not found.'],404);
+    $uploadDir=__DIR__.'/uploads/menu';
+    if (!is_dir($uploadDir) && !mkdir($uploadDir,0775,true)) out(['success'=>false,'message'=>'Could not create uploads/menu. Create the folder manually and allow Apache/PHP write access.'],500);
+    if (!is_writable($uploadDir)) out(['success'=>false,'message'=>'The uploads/menu folder is not writable. Check folder permissions.'],500);
+    $filename='food_'.$itemId.'_'.bin2hex(random_bytes(8)).'.'.$extensions[$mime];
+    if (!move_uploaded_file($file['tmp_name'],$uploadDir.'/'.$filename)) out(['success'=>false,'message'=>'Could not save the image. Check folder permissions.'],500);
+    $relativePath='uploads/menu/'.$filename;
+    $save=$conn->prepare('UPDATE menu_items SET image_path=? WHERE item_id=?');
+    $save->bind_param('si',$relativePath,$itemId);
+    if (!$save->execute()) { @unlink($uploadDir.'/'.$filename); error_log('NexGen image DB update failed: '.$save->error); out(['success'=>false,'message'=>'Image was uploaded but could not be linked in the database. Check that menu_items.image_path exists.'],500); }
+    if (!empty($existing['image_path'])) {
+        $oldPath=__DIR__.'/'.$existing['image_path'];
+        $realOld=realpath($oldPath); $realUpload=realpath($uploadDir);
+        if ($realOld && $realUpload && strpos($realOld, rtrim($realUpload, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR) === 0 && is_file($realOld)) @unlink($realOld);
+    }
+    out(['success'=>true,'image_path'=>$relativePath,'message'=>'Food image uploaded successfully.']);
+}
 if ($action === 'me') out(['success'=>true,'user'=>$user]);
 if ($action === 'menu') {
-    $result=$conn->query("SELECT m.item_id AS id,m.item_name AS name,c.category_name AS category,m.price,m.is_available AS available,m.is_hidden AS hidden FROM menu_items m JOIN categories c ON c.category_id=m.category_id ORDER BY c.category_id,m.item_id");
+    $result=$conn->query("SELECT m.item_id AS id,m.item_name AS name,c.category_name AS category,m.price,CASE WHEN m.stock_quantity>0 THEN 1 ELSE 0 END AS available,m.stock_quantity,m.is_hidden AS hidden,m.image_path FROM menu_items m JOIN categories c ON c.category_id=m.category_id ORDER BY c.category_id,m.item_id");
     out(['success'=>true,'items'=>$result->fetch_all(MYSQLI_ASSOC)]);
+}
+if ($action === 'update_stock') {
+    if (!in_array($user['role'],['staff','admin'],true)) out(['success'=>false,'message'=>'Staff access required.'],403);
+    $id=(int)($data['id']??0); $quantity=filter_var($data['quantity']??null,FILTER_VALIDATE_INT);
+    if ($id<1 || $quantity===false || $quantity<0 || $quantity>100000) out(['success'=>false,'message'=>'Enter a valid quantity from 0 to 100000.'],422);
+    $stmt=$conn->prepare('UPDATE menu_items SET stock_quantity=? WHERE item_id=?');
+    $stmt->bind_param('ii',$quantity,$id); $stmt->execute();
+    if ($stmt->affected_rows===0) { $check=$conn->prepare('SELECT item_id FROM menu_items WHERE item_id=?'); $check->bind_param('i',$id); $check->execute(); if (!$check->get_result()->fetch_assoc()) out(['success'=>false,'message'=>'Food item not found.'],404); }
+    out(['success'=>true,'quantity'=>$quantity,'available'=>$quantity>0]);
+}
+if ($action === 'admin_staff_list') {
+    if ($user['role']!=='admin') out(['success'=>false,'message'=>'Admin access required.'],403);
+    $result=$conn->query("SELECT user_id,staff_code,full_name,email_phone,role,created_at FROM users WHERE role IN ('staff','admin') ORDER BY role,full_name");
+    out(['success'=>true,'staff'=>$result->fetch_all(MYSQLI_ASSOC)]);
+}
+if ($action === 'promote_staff') {
+    if ($user['role']!=='admin') out(['success'=>false,'message'=>'Admin access required.'],403);
+    $id=(int)($data['user_id']??0);
+    if ($id<1 || $id===(int)$user['user_id']) out(['success'=>false,'message'=>'Select a valid staff account.'],422);
+    $stmt=$conn->prepare("UPDATE users SET role='admin' WHERE user_id=? AND role='staff'");
+    $stmt->bind_param('i',$id); $stmt->execute();
+    if ($stmt->affected_rows!==1) out(['success'=>false,'message'=>'Staff account not found or already an admin.'],404);
+    out(['success'=>true,'message'=>'Staff account has been promoted to admin.']);
 }
 if ($action === 'add_menu' || $action === 'toggle_menu') {
     if (!in_array($user['role'],['staff','admin'])) out(['success'=>false,'message'=>'Access denied.'],403);
     if ($action==='add_menu') { $name=trim($data['name']??''); $cat=$data['category']??''; $price=(float)($data['price']??0); $s=$conn->prepare('SELECT category_id FROM categories WHERE category_name=?'); $s->bind_param('s',$cat); $s->execute(); $c=$s->get_result()->fetch_assoc(); if (!$name||!$c||$price<=0) out(['success'=>false,'message'=>'Invalid menu details.'],422); $s=$conn->prepare('INSERT INTO menu_items(category_id,item_name,price) VALUES(?,?,?)'); $s->bind_param('isd',$c['category_id'],$name,$price); $s->execute(); out(['success'=>true]); }
     $id=(int)($data['id']??0); $field=($data['field']??'')==='available'?'is_available':'is_hidden'; $value=(int)!!($data['value']??false); $s=$conn->prepare("UPDATE menu_items SET $field=? WHERE item_id=?"); $s->bind_param('ii',$value,$id); $s->execute(); out(['success'=>true]);
 }
+if ($action === 'delete_menu') {
+    if (!in_array($user['role'], ['staff','admin'], true)) out(['success'=>false,'message'=>'Staff access required.'],403);
+    $id=(int)($data['id']??0);
+    if ($id < 1) out(['success'=>false,'message'=>'Invalid food item.'],422);
+    $check=$conn->prepare('SELECT image_path FROM menu_items WHERE item_id=? LIMIT 1');
+    $check->bind_param('i',$id); $check->execute(); $item=$check->get_result()->fetch_assoc();
+    if (!$item) out(['success'=>false,'message'=>'Food item not found.'],404);
+    $delete=$conn->prepare('DELETE FROM menu_items WHERE item_id=?');
+    $delete->bind_param('i',$id);
+    if (!$delete->execute()) out(['success'=>false,'message'=>'Could not delete this food item.'],500);
+    if (!empty($item['image_path'])) {
+        $imagePath=__DIR__.'/'.$item['image_path']; $realImage=realpath($imagePath); $realUpload=realpath(__DIR__.'/uploads/menu');
+        if ($realImage && $realUpload && strpos($realImage,rtrim($realUpload,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)===0 && is_file($realImage)) @unlink($realImage);
+    }
+    out(['success'=>true,'message'=>'Food item deleted successfully.']);
+}
 if ($action === 'place_order') {
     if ($user['role']!=='customer') out(['success'=>false,'message'=>'Customer account required.'],403);
     $items=$data['items']??[]; if (!$items) out(['success'=>false,'message'=>'Your cart is empty.'],422);
     $payment=$data['payment']??'Cash'; $pickup=$data['pickup']??'Standard'; if (!in_array($payment,['Cash','QR'])||!in_array($pickup,['Standard','Priority','Schedule'])) out(['success'=>false,'message'=>'Invalid order option.'],422);
     $conn->begin_transaction(); try { $number='NXG'.date('ymdHis').random_int(10,99); $note=trim($data['note']??''); $total=0; $rows=[];
-      foreach($items as $it){$id=(int)($it['id']??0);$qty=(int)($it['qty']??0);if($qty<1)throw new Exception('Invalid quantity.');$s=$conn->prepare('SELECT item_name,price,is_available,is_hidden FROM menu_items WHERE item_id=?');$s->bind_param('i',$id);$s->execute();$m=$s->get_result()->fetch_assoc();if(!$m||!$m['is_available']||$m['is_hidden'])throw new Exception('An item is unavailable. Please refresh the menu.');$line=(float)$m['price']*$qty;$total+=$line;$rows[]=[$id,$m['item_name'],(float)$m['price'],$qty,$line];}
+      foreach($items as $it){$id=(int)($it['id']??0);$qty=(int)($it['qty']??0);if($qty<1)throw new Exception('Invalid quantity.');$s=$conn->prepare('SELECT item_name,price,stock_quantity,is_hidden FROM menu_items WHERE item_id=? FOR UPDATE');$s->bind_param('i',$id);$s->execute();$m=$s->get_result()->fetch_assoc();if(!$m||$m['is_hidden'])throw new Exception('An item is unavailable. Please refresh the menu.');if((int)$m['stock_quantity']<$qty)throw new Exception($m['item_name'].' has only '.(int)$m['stock_quantity'].' portion(s) left. Please update your cart.');$line=(float)$m['price']*$qty;$total+=$line;$rows[]=[$id,$m['item_name'],(float)$m['price'],$qty,$line];}
       $s=$conn->prepare('INSERT INTO orders(order_number,customer_id,payment_method,pickup_option,order_note,total_amount) VALUES(?,?,?,?,?,?)');$s->bind_param('sisssd',$number,$user['user_id'],$payment,$pickup,$note,$total);$s->execute();$orderId=$conn->insert_id;
-      $s=$conn->prepare('INSERT INTO order_items(order_id,item_id,item_name,unit_price,quantity,line_total) VALUES(?,?,?,?,?,?)');foreach($rows as $r){$s->bind_param('iisdid',$orderId,$r[0],$r[1],$r[2],$r[3],$r[4]);$s->execute();}$conn->commit();out(['success'=>true,'order_number'=>$number,'total'=>$total]);
+      $stockUpdate=$conn->prepare('UPDATE menu_items SET stock_quantity=stock_quantity-? WHERE item_id=? AND stock_quantity>=?');
+      $s=$conn->prepare('INSERT INTO order_items(order_id,item_id,item_name,unit_price,quantity,line_total) VALUES(?,?,?,?,?,?)');foreach($rows as $r){$stockUpdate->bind_param('iii',$r[3],$r[0],$r[3]);$stockUpdate->execute();if($stockUpdate->affected_rows!==1)throw new Exception($r[1].' stock changed. Please refresh and try again.');$s->bind_param('iisdid',$orderId,$r[0],$r[1],$r[2],$r[3],$r[4]);$s->execute();}$conn->commit();out(['success'=>true,'order_number'=>$number,'total'=>$total]);
     } catch(Throwable $e){$conn->rollback();out(['success'=>false,'message'=>$e->getMessage()],422);}
 }
 if ($action === 'orders') {

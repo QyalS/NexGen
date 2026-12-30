@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   email_phone VARCHAR(120) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('customer','staff','admin') NOT NULL DEFAULT 'customer',
+  avatar_id TINYINT UNSIGNED NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -36,8 +37,10 @@ CREATE TABLE IF NOT EXISTS menu_items (
   category_id INT NOT NULL,
   item_name VARCHAR(120) NOT NULL,
   price DECIMAL(10,2) NOT NULL,
+  stock_quantity INT UNSIGNED NOT NULL DEFAULT 0,
   is_available TINYINT(1) NOT NULL DEFAULT 1,
   is_hidden TINYINT(1) NOT NULL DEFAULT 0,
+  image_path VARCHAR(255) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_menu_category FOREIGN KEY (category_id) REFERENCES categories(category_id),
   CONSTRAINT chk_menu_price CHECK (price >= 0)
@@ -96,8 +99,8 @@ CREATE TABLE IF NOT EXISTS feedback_ratings (
 INSERT IGNORE INTO categories (category_name) VALUES
 ('Food'),('Beverage'),('Special'),('Add on');
 
-INSERT INTO menu_items (category_id,item_name,price,is_available,is_hidden)
-SELECT c.category_id, m.item_name, m.price, 1, 0
+INSERT INTO menu_items (category_id,item_name,price,stock_quantity,is_available,is_hidden)
+SELECT c.category_id, m.item_name, m.price, 999, 1, 0
 FROM categories c
 JOIN (
  SELECT 'Food' category_name,'Nasi Lemak' item_name,3.50 price UNION ALL
